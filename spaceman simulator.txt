@@ -1,0 +1,77 @@
+ import streamlit as st
+import random
+import matplotlib.pyplot as plt
+
+# Simula un multiplicador aleatorio
+def generar_multiplicador():
+    probabilidad = random.random()
+    if probabilidad < 0.6:
+        return round(random.uniform(1.00, 2.00), 2)
+    elif probabilidad < 0.9:
+        return round(random.uniform(2.00, 10.00), 2)
+    else:
+        return round(random.uniform(10.00, 100.00), 2)
+
+# Simula estrategia de cashout fijo
+def jugar_estrategia_fija(cashout_objetivo, rondas):
+    ganancias = 0
+    historial = []
+    multiplicadores = []
+    ganancias_por_ronda = []
+    racha_perdidas = 0
+    max_racha = 0
+    victorias = 0
+
+    for _ in range(rondas):
+        mult = generar_multiplicador()
+        multiplicadores.append(mult)
+        if mult >= cashout_objetivo:
+            ganancia = cashout_objetivo - 1
+            ganancias += ganancia
+            victorias += 1
+            racha_perdidas = 0
+        else:
+            ganancias -= 1
+            racha_perdidas += 1
+            max_racha = max(max_racha, racha_perdidas)
+        ganancias_por_ronda.append(ganancias)
+        historial.append(mult)
+
+    return {
+        "ganancia_total": round(ganancias, 2),
+        "multiplicadores": multiplicadores,
+        "ganancias_por_ronda": ganancias_por_ronda,
+        "victorias": victorias,
+        "racha_maxima": max_racha,
+        "historial": historial
+    }
+
+# Interfaz Streamlit
+st.title("🚀 Simulador de Estrategia para Spaceman")
+cashout = st.slider("Multiplicador objetivo de retiro", 1.1, 10.0, 1.5, 0.1)
+rondas = st.number_input("Número de rondas a simular", min_value=10, max_value=1000, value=100)
+
+if st.button("Ejecutar simulación"):
+    resultado = jugar_estrategia_fija(cashout, rondas)
+
+    st.subheader("📊 Estadísticas")
+    st.write(f"Ganancia total: **{resultado['ganancia_total']}** unidades")
+    st.write(f"Porcentaje de victorias: **{round(resultado['victorias'] / rondas * 100, 2)}%**")
+    st.write(f"Promedio de multiplicadores: **{round(sum(resultado['multiplicadores']) / rondas, 2)}x**")
+    st.write(f"Racha máxima de pérdidas: **{resultado['racha_maxima']}**")
+
+    st.subheader("📈 Evolución de ganancias")
+    fig, ax = plt.subplots()
+    ax.plot(resultado['ganancias_por_ronda'], color='blue')
+    ax.set_xlabel("Ronda")
+    ax.set_ylabel("Ganancia acumulada")
+    ax.set_title("Ganancia por ronda")
+    st.pyplot(fig)
+
+    st.subheader("📉 Distribución de multiplicadores")
+    fig2, ax2 = plt.subplots()
+    ax2.hist(resultado['multiplicadores'], bins=20, color='purple', edgecolor='black')
+    ax2.set_xlabel("Multiplicador")
+    ax2.set_ylabel("Frecuencia")
+    ax2.set_title("Histograma de multiplicadores")
+    st.pyplot(fig2)
